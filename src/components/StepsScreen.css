@@ -1,0 +1,117 @@
+.steps-card {
+  padding: 28px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.steps-goal-label {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.steps-goal {
+  margin: 0 0 20px;
+  font-size: 1rem;
+  color: var(--text);
+  font-weight: 500;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.steps-title {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.steps-intro {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.steps-list {
+  margin: 0 0 24px;
+  padding-left: 0;
+  list-style: none;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.step-item {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--accent);
+  line-height: 1.5;
+}
+
+.step-num {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.step-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.steps-actions {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.steps-button {
+  flex: 1;
+  padding: 12px 20px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.steps-button.secondary {
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.steps-button.secondary:hover {
+  background: var(--bg);
+}
+
+.steps-button.primary {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.steps-button.primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+}
