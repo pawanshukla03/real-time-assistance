@@ -70,13 +70,13 @@ notepad .env
 OPENAI_API_KEY=
 ```
 
-   After the `=` paste **only your key** (from the OpenAI dashboard). No spaces, no quotes. The line should look like:
+   After the `=` paste **only the value** from the OpenAI dashboard. No spaces, no quotes. Example shape (use your own value, do not copy):
 
 ```text
-OPENAI_API_KEY=<paste your key here>
+OPENAI_API_KEY=<value-from-openai-dashboard>
 ```
 
-   (Replace `<paste your key here>` with your actual key. Do not commit `.env` to git.)
+   Replace the placeholder with your actual value. Do not commit `.env` to git.
 
 4. Save (Ctrl+S) and close Notepad.
 
@@ -120,23 +120,13 @@ Wait 10–15 seconds for Vite to start before the app window opens. If the windo
 
 ## 5. Optional: set API key via environment variable (no `.env` file)
 
-If you prefer not to use a `.env` file, you can set the key only for the current session. **Use the same value you would put in `.env`** (get it from https://platform.openai.com/api-keys). Do not paste your key into this file or into chat.
+You can set the value only for the current session instead of using a `.env` file. Get the value from https://platform.openai.com/api-keys and use it only in your terminal or `.env`—never in this file or in chat.
 
-**PowerShell (current window only):**
+1. Open `.env.example` in this folder and note the **variable name** (the part before `=`).
+2. In your terminal, set that variable for the current session (PowerShell: use `$env:` plus the variable name and your value; CMD: use `set` then the variable name, `=`, and your value with no spaces around `=`).
+3. Run: `npm run electron`
 
-```powershell
-$env:OPENAI_API_KEY = "<your key from OpenAI dashboard>"
-npm run electron
-```
-
-**CMD (current window only):**
-
-```cmd
-set OPENAI_API_KEY=<your key from OpenAI dashboard>
-npm run electron
-```
-
-Replace `<your key from OpenAI dashboard>` with your actual key. This is not stored in any file; it applies only to that terminal session.
+The value exists only in memory for that terminal session and is not stored in any file.
 
 ---
 
@@ -152,10 +142,4 @@ Replace `<your key from OpenAI dashboard>` with your actual key. This is not sto
 | Build only       | `npm run build`            |
 | Run (no build)   | `npm run electron`        |
 
-If you see **“Missing OPENAI_API_KEY”** in the app, the key was not read. Check that `.env` is in the `real-time-assistance` folder and contains a single line:
-
-```text
-OPENAI_API_KEY=<your key>
-```
-
-(with your real key from the OpenAI dashboard after the `=`. Never commit `.env`.)
+If you see **“Missing OPENAI_API_KEY”** in the app, the value was not read. Check that `.env` is in the `real-time-assistance` folder and contains a single line in the same form as `.env.example`: variable name, then `=`, then your value (no spaces). Use your own value from the OpenAI dashboard; never commit `.env`.
