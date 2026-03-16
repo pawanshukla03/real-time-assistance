@@ -41,6 +41,7 @@ body {
 
 button {
   font-family: inherit;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 

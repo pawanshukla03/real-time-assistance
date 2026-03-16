@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { app, BrowserWindow, ipcMain, session, desktopCapturer } from 'electron';
+import { app, BrowserWindow, ipcMain, session, desktopCapturer, screen } from 'electron';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import OpenAI from 'openai';
@@ -9,6 +9,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let mainWindow = null;
 let overlayWindow = null;
 let selectedSourceId = null;
+let mainWindowPreviousBounds = null;
+
+const COMPACT_WIDTH = 420;
+const COMPACT_HEIGHT = 520;
+const COMPACT_MARGIN = 16;
 
 // API key only from env; never logged or sent anywhere except OpenAI over HTTPS
 function getApiKey() {
@@ -210,31 +215,19 @@ We think the user is on step ${currentStepIndex + 1} right now: "${currentStep}"
 ${historyText ? `\n${historyText}\n` : ''}
 
 CRITICAL RULES:
-1. This screenshot is the ONLY source of truth. Look at the WHOLE screenshot and the current state (e.g. latest command output, success/error message, current window).
-2. First decide: Has the CURRENT step been completed successfully in this screenshot? (e.g. command ran OK, window opened, file downloaded.) If YES, do NOT just keep describing the same screen—say clearly that this step is done and tell them exactly what the NEXT step is (from the list above) so they can move toward the goal.
-3. You have the full goal and all steps. Use them to assess which step is just completed and what step comes next. When the current step is done, "Do this next" must be the next step's action (from the list), not a repeat of the current step.
+1. The screenshot is the ONLY source of truth. Look at the WHOLE image: URL bar / address bar, page content, buttons, command output, window title.
+2. BEFORE answering, ask yourself: "Does the screenshot already show the current step as DONE?" Evidence: URL in address bar and expected page content = step done; correct window open = step done; command success = step done. If done, give the NEXT step only—never repeat the current step.
+3. NEVER tell the user to do something the screenshot already shows is done.
 
-Reply in this exact structure. Use simple words. One short line per part.
+Reply with ONLY this single line (what the user should do next), then the optional tokens:
 
-1) What's happening: (What you see on screen RIGHT NOW. Plain language.)
-2) Why: (One short line: if the current step is done, say "Step X is complete." If they're stuck or mid-step, say why. Skip if obvious.)
-3) Do this next: (If current step is done: the NEXT step from the list—exact action, URL, or command. If not done: what to do to complete the current step. One line only.)
+Do this next: <exactly one short line: the next action, e.g. "Click the blue Download Chrome button." or "Type cd %USERPROFILE%\\\\Downloads and press Enter.">
 
-Example when current step is DONE:
-What's happening: I see the command finished and the folder path is now shown in CMD.
-Why: Step 2 is complete. You're in the right folder.
-Do this next: [Next step from the list, e.g. Run: dir to list files]
+Then if there is one thing to copy-paste, add: COPYABLE: <exact text only>
+Then if the current step is clearly finished in the screenshot, add: [STEP_DONE]
+Then if you know the step number (1-based), add: SUGGESTED_STEP: N (1 to ${steps.length})
 
-Example when current step is NOT done:
-What's happening: I see an error message in CMD.
-Why: The path might be wrong.
-Do this next: Type cd %USERPROFILE%\\\\Downloads and press Enter.
-
-Keep the reply short (under 80 words). Be direct. When the step is successful, always say so and give the next step.
-
-If there is one thing to copy-paste (URL or command), add at the very end: COPYABLE: <exact text only> — put ONLY the command or URL in COPYABLE, never add [STEP_DONE] or SUGGESTED_STEP inside the COPYABLE line.
-If the user has CLEARLY finished the current step in this screenshot, add at the very end: [STEP_DONE]
-If you can tell which step (1-based) they are on now, add: SUGGESTED_STEP: N (1 to ${steps.length}).`,
+No "What's happening", no "Why"—only "Do this next:" plus the tokens above. Keep the "Do this next" line under 15 words.`,
         },
         {
           role: 'user',
@@ -243,7 +236,7 @@ If you can tell which step (1-based) they are on now, add: SUGGESTED_STEP: N (1 
               type: 'text',
               text: (userInstruction && typeof userInstruction === 'string' && userInstruction.trim())
                 ? `The user says: "${userInstruction.trim()}"\n\nLook at this screenshot only—what is the current state of the screen now? Then give specific, actionable feedback based on what you see.`
-                : 'The user is asking for the next step (they may have just run a command). Look at this screenshot only: has the current step been completed successfully (e.g. command finished, output looks good)? If YES, say clearly "Step X is complete" and give the NEXT step so they can continue toward the goal. If not, say what they need to do. Always assess from the image—do not wait for them to say it is done; infer from the screen.',
+                : 'Look at this screenshot. First check: is the current step ALREADY done? (e.g. if the step was "go to a URL", look at the address bar—if it shows that URL and the right page, the step is done. If the step was "open X", and X is visible, it is done.) If the step is done, say "Step X is complete" and give ONLY the NEXT step. If you tell them to do something they have already done (e.g. go to a URL they are already on), that is wrong—infer from the image only.',
             },
             {
               type: 'image_url',
@@ -252,7 +245,7 @@ If you can tell which step (1-based) they are on now, add: SUGGESTED_STEP: N (1 
           ],
         },
       ],
-      temperature: 0.4,
+      temperature: 0.25,
     });
     let feedback = completion.choices[0]?.message?.content?.trim() || 'Looking at your screen...';
     const stepComplete = feedback.includes('[STEP_DONE]');
@@ -288,8 +281,45 @@ If you can tell which step (1-based) they are on now, add: SUGGESTED_STEP: N (1 
   }
 });
 
+// Make main window semi-transparent and always-on-top so user can see their work while following steps
+ipcMain.handle('set-window-following-mode', (_, enabled) => {
+  if (!mainWindow) return;
+  mainWindow.setAlwaysOnTop(enabled);
+  mainWindow.setOpacity(enabled ? 0.92 : 1);
+});
+
+// Set main window opacity (0–1). Used by the transparency slider.
+ipcMain.handle('set-window-opacity', (_, value) => {
+  if (!mainWindow) return;
+  const n = Number(value);
+  if (Number.isFinite(n)) mainWindow.setOpacity(Math.max(0.5, Math.min(1, n)));
+});
+
+// Move main window to bottom-right (compact) or restore previous size/position.
+ipcMain.handle('set-window-compact-mode', (_, enabled) => {
+  if (!mainWindow) return;
+  if (enabled) {
+    mainWindowPreviousBounds = mainWindow.getBounds();
+    const display = screen.getDisplayMatching(mainWindowPreviousBounds);
+    const workArea = display.workArea;
+    const x = Math.floor(workArea.x + workArea.width - COMPACT_WIDTH - COMPACT_MARGIN);
+    const y = Math.floor(workArea.y + workArea.height - COMPACT_HEIGHT - COMPACT_MARGIN);
+    mainWindow.setMinimumSize(320, 400);
+    mainWindow.setSize(COMPACT_WIDTH, COMPACT_HEIGHT);
+    mainWindow.setPosition(x, y);
+  } else {
+    mainWindow.setMinimumSize(640, 520);
+    if (mainWindowPreviousBounds) {
+      mainWindow.setBounds(mainWindowPreviousBounds);
+      mainWindowPreviousBounds = null;
+    }
+  }
+});
+
 ipcMain.handle('show-overlay', () => {
-  createOverlayWindow().show();
+  const win = createOverlayWindow();
+  win.show();
+  win.focus();
 });
 
 ipcMain.handle('hide-overlay', () => {

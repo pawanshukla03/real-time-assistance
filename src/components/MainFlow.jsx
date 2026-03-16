@@ -17,6 +17,7 @@ export default function MainFlow() {
   const [steps, setSteps] = useState([]);
   const [loadingSteps, setLoadingSteps] = useState(false);
   const [stepsError, setStepsError] = useState('');
+  const [floatingTransparentMode, setFloatingTransparentMode] = useState(false);
 
   useEffect(() => {
     if (window.rta) {
@@ -59,7 +60,8 @@ export default function MainFlow() {
     }
   }, [goal]);
 
-  const onStartExecuting = useCallback(() => {
+  const onStartExecuting = useCallback((useFloatingTransparent = false) => {
+    setFloatingTransparentMode(!!useFloatingTransparent);
     setScreen(SCREENS.consent);
   }, []);
 
@@ -157,6 +159,7 @@ export default function MainFlow() {
         steps={steps}
         mediaStream={mediaStream}
         sharedSourceName={sharedSourceName}
+        floatingTransparentMode={floatingTransparentMode}
         onBack={onBackToSteps}
         onStopAndRestart={handleStopAndRestart}
         onResetGoal={handleResetGoal}

@@ -8,6 +8,9 @@ contextBridge.exposeInMainWorld('rta', {
   showOverlay: () => ipcRenderer.invoke('show-overlay'),
   hideOverlay: () => ipcRenderer.invoke('hide-overlay'),
   overlaySend: (payload) => ipcRenderer.invoke('overlay-send', payload),
+  setWindowFollowingMode: (enabled) => ipcRenderer.invoke('set-window-following-mode', !!enabled),
+  setWindowOpacity: (value) => ipcRenderer.invoke('set-window-opacity', value),
+  setWindowCompactMode: (enabled) => ipcRenderer.invoke('set-window-compact-mode', !!enabled),
   onOverlayUpdate: (cb) => {
     ipcRenderer.on('overlay-update', (_, payload) => cb(payload));
   },

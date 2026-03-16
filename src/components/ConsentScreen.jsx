@@ -99,7 +99,7 @@ export default function ConsentScreen({ onConsent, onBack }) {
         <div className="consent-actions">
           {onBack && (
             <button type="button" className="consent-button secondary" onClick={onBack}>
-              Back to steps
+              Back
             </button>
           )}
         </div>

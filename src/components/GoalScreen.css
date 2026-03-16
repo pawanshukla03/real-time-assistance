@@ -132,8 +132,8 @@
 
 .goal-error-dismiss {
   flex-shrink: 0;
-  padding: 4px 10px;
-  font-size: 0.85rem;
+  padding: 3px 8px;
+  font-size: 0.75rem;
   font-weight: 500;
   color: #fca5a5;
   background: transparent;
@@ -147,8 +147,8 @@
 }
 
 .goal-button {
-  padding: 14px 24px;
-  font-size: 1rem;
+  padding: 10px 18px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--bg);
   background: var(--accent);
